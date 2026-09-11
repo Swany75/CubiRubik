@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+:root { font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif; font-synthesis: none; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
+body { margin: 0; min-width: 320px; }
+canvas { touch-action: none; cursor: grab; }
+canvas:active { cursor: grabbing; }
+.cube-glow { background: radial-gradient(ellipse at center, #e2e6da 0%, #eeeee5 28%, transparent 65%); }
