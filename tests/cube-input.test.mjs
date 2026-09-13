@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { FACES, FACE_COLORS, createSolvedCube, applyMoves } from '../.test-dist/cube-engine/index.js'
-import { createCubeDraft, paintSticker, validateCubeInput, INPUT_ORDER } from '../.test-dist/cube-engine/input.js'
+import { countEditableColors, createCubeDraft, paintSticker, validateCubeInput, INPUT_ORDER } from '../.test-dist/cube-engine/input.js'
 import { useCubeStore } from '../.test-dist/stores/cube-store.js'
 
 test('draft starts empty except six unique fixed centers; order starts white and ends yellow', () => {
@@ -23,6 +23,27 @@ test('painting is immutable and retains other faces and previous stickers', () =
   assert.equal(third.U[0], 'green')
   assert.equal(third.U[1], 'blue')
   assert.equal(third.F[8], 'red')
+})
+
+test('eight editable stickers per color globally; erasing and recoloring release capacity', () => {
+  for (const color of Object.values(FACE_COLORS)) {
+    let draft = createCubeDraft()
+    const positions = [['U', 0], ['U', 1], ['F', 0], ['F', 1], ['R', 0], ['B', 0], ['L', 0], ['D', 0]]
+    for (const [face, index] of positions) draft = paintSticker(draft, face, index, color)
+    assert.equal(countEditableColors(draft)[color], 8)
+    assert.equal(paintSticker(draft, 'D', 1, color), draft)
+    assert.equal(paintSticker(draft, 'U', 0, color), draft)
+    const erased = paintSticker(draft, 'U', 0, null)
+    assert.equal(countEditableColors(erased)[color], 7)
+    assert.equal(draft.U[0], color)
+    const filled = paintSticker(erased, 'D', 1, color)
+    assert.equal(countEditableColors(filled)[color], 8)
+    const other = Object.values(FACE_COLORS).find(value => value !== color)
+    const replaced = paintSticker(filled, 'D', 1, other)
+    assert.equal(countEditableColors(replaced)[color], 7)
+    assert.equal(countEditableColors(replaced)[other], 1)
+    assert.equal(paintSticker(replaced, 'D', 4, null), replaced)
+  }
 })
 
 test('incomplete entries identify every missing face and sticker', () => {

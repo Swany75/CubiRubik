@@ -1,7 +1,108 @@
 @import "tailwindcss";
 
-:root { font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif; font-synthesis: none; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
+:root { font-family: var(--font-system, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif); font-synthesis: none; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
 body { margin: 0; min-width: 320px; }
 canvas { touch-action: none; cursor: grab; }
 canvas:active { cursor: grabbing; }
 .cube-glow { background: radial-gradient(ellipse at center, #e2e6da 0%, #eeeee5 28%, transparent 65%); }
+
+:root {
+  color-scheme: light;
+  --page: #f5f3ee; --surface: #faf9f6; --ink: #253c33; --muted: #59685e;
+  --selected: #e2e9dd; --soft: #cbd8c8; --accent-ink: #2b5144;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #141d1a; --surface: #202d27; --ink: #edf2e9; --muted: #bbc8bd;
+  --selected: #344c3e; --soft: #56725f; --accent-ink: #c3e4c9;
+}
+:root[data-theme="dark"] .cube-glow { background: radial-gradient(ellipse at center, #31463a 0%, #1c2922 40%, transparent 70%); }
+.app-modal { background: var(--surface); color: var(--ink); border-color: var(--soft); }
+select { background: var(--surface); color: var(--ink); }
+button, input, select { accent-color: var(--accent-ink); }
+button:not(:disabled) { cursor: pointer; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 3px; }
+.font-serif { font-family: var(--font-system, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif); letter-spacing: -0.025em; }
+* { transition-timing-function: var(--ease-standard, cubic-bezier(.2, 0, 0, 1)); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: 0.001ms !important; }
+}
+.roadmap-path { position: relative; margin: 0 auto; max-width: 680px; padding: 8px 0; }
+.roadmap-path::before { content: ''; position: absolute; top: 24px; bottom: 24px; left: 50%; width: 4px; border-radius: 999px; background: linear-gradient(180deg, var(--accent), var(--success), var(--border)); opacity: .35; transform: translateX(-50%); }
+.roadmap-node { position: relative; display: flex; width: 50%; min-height: 96px; align-items: center; gap: 12px; border: 0; background: transparent; padding: 10px 0; text-align: left; transition: transform var(--duration-medium) var(--ease-standard); }
+.roadmap-node:hover { transform: scale(1.03); }
+.roadmap-node-left { margin-right: auto; padding-right: 24px; justify-content: flex-end; }
+.roadmap-node-right { margin-left: 50%; padding-left: 24px; }
+.roadmap-orb { z-index: 1; display: grid; height: 64px; width: 64px; flex: 0 0 64px; place-items: center; border: 4px solid var(--surface); border-radius: 50%; background: var(--subtle); box-shadow: 0 4px 12px #0002; font-size: 24px; }
+.roadmap-node-left .roadmap-orb { order: 2; }
+.roadmap-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.roadmap-copy strong { font-size: 15px; }
+.roadmap-copy small { color: var(--muted); font-size: 11px; }
+.roadmap-completed .roadmap-orb { border-color: var(--success); background: var(--success-surface); color: var(--success); }
+.roadmap-available .roadmap-orb { border-color: var(--accent); background: var(--selected); color: var(--accent); animation: roadmap-pulse 2.2s var(--ease-gentle) infinite; }
+.roadmap-locked { opacity: .62; }
+.roadmap-locked .roadmap-orb { filter: grayscale(1); }
+.roadmap-line { position: absolute; top: 50%; height: 2px; width: 26px; background: var(--border); }
+.roadmap-node-left .roadmap-line { right: 0; }
+.roadmap-node-right .roadmap-line { left: 0; }
+.roadmap-detail-icon { display: grid; height: 72px; width: 72px; place-items: center; margin: 0 auto; border-radius: 50%; font-size: 32px; background: var(--selected); }
+.skin-preview { position: relative; height: 76px; width: 76px; transform: rotate(-8deg); filter: drop-shadow(0 8px 6px #0003); }
+.skin-face { position: absolute; display: block; border: 2px solid #1118; background: var(--skin-preview); }
+.skin-face-top { top: 6px; left: 22px; height: 30px; width: 46px; transform: skewX(-35deg); }
+.skin-face-left { top: 30px; left: 8px; height: 38px; width: 46px; transform: skewY(30deg); }
+.skin-face-right { top: 30px; left: 44px; height: 38px; width: 32px; transform: skewY(-30deg); }
+@keyframes roadmap-pulse { 0%, 100% { box-shadow: 0 4px 12px #0002, 0 0 0 0 color-mix(in srgb, var(--accent) 30%, transparent); } 50% { box-shadow: 0 8px 18px #0003, 0 0 0 10px transparent; } }
+@media (max-width: 640px) { .roadmap-path::before { left: 32px; } .roadmap-node, .roadmap-node-left, .roadmap-node-right { width: 100%; margin-left: 0; margin-right: 0; justify-content: flex-start; padding: 10px 0 10px 0; } .roadmap-node-left .roadmap-orb { order: 0; } .roadmap-node .roadmap-line { left: 60px; right: auto; width: 26px; } .roadmap-node .roadmap-copy { padding-left: 8px; } }
+.celebration { position: fixed; inset: 0; z-index: var(--z-modal); display: grid; place-items: center; background: var(--scrim); padding: 24px; }
+.celebration-card { position: relative; width: min(100%, 420px); border: 1px solid var(--border); border-radius: var(--radius-large); background: var(--surface); padding: 32px; text-align: center; box-shadow: var(--shadow-large); animation: celebration-in var(--duration-medium) var(--ease-standard) both; }
+.celebration-final .celebration-card { border-color: #d99b28; box-shadow: 0 24px 80px rgb(217 155 40 / 35%); }
+.celebration-final .celebration-trophy { filter: drop-shadow(0 0 18px #f6c84a); }
+.orientation-swatch { display: inline-block; width: 1.15rem; height: 1.15rem; border: 1px solid rgb(0 0 0 / 20%); border-radius: 0.3rem; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 25%); }
+.achievements-page { display: flex; flex: 1; flex-direction: column; min-height: 0; width: 100%; max-width: 1280px; margin: 0 auto; padding: 20px 24px; gap: 16px; }
+.achievements-header { display: flex; flex-shrink: 0; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.achievements-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; min-height: 0; flex: 1; }
+.achievement-panel, .skin-panel { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-large); background: var(--surface); }
+.achievements-tabs { display: none; }
+.achievement-panel .roadmap-path { padding: 0; }
+.achievement-panel .roadmap-path::before { left: 24px; }
+.achievement-panel .roadmap-node { width: 100%; min-height: 60px; padding: 6px 0; }
+.achievement-panel .roadmap-orb { height: 46px; width: 46px; flex-basis: 46px; font-size: 20px; }
+.achievement-panel .roadmap-copy { padding-left: 0; }
+.achievement-panel .roadmap-copy strong { font-size: 14px; }
+.skin-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.skin-card { display: flex; align-items: center; gap: 10px; min-height: 70px; padding: 10px; border: 1px solid var(--soft); border-radius: 12px; text-align: left; }
+.skin-card[aria-pressed="true"] { background: var(--selected); outline: 2px solid var(--accent-ink); outline-offset: -2px; }
+.skin-card:disabled { opacity: .5; cursor: not-allowed; }
+.skin-card:disabled .skin-thumbnail { filter: grayscale(.6); }
+.skin-thumbnail { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px; width: 40px; height: 40px; padding: 6px; border-radius: 8px; flex-shrink: 0; box-shadow: 0 2px 5px #0002; }
+.skin-thumbnail i { border-radius: 2px; }
+.orientation-guide { display: grid; grid-template-columns: minmax(50px, 1fr) minmax(0, 185px) minmax(50px, 1fr); grid-template-areas: '. top .' 'left face right' '. bottom .' '. back .'; gap: 6px; align-items: center; margin: 12px auto; max-width: 380px; }
+.orientation-face { grid-area: face; width: 100%; }
+.orientation-indicator { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; padding: 5px 2px; border-radius: 8px; background: var(--subtle); color: var(--muted); font-size: 10px; text-align: center; }
+.orientation-top { grid-area: top; }
+.orientation-left { grid-area: left; flex-direction: column; }
+.orientation-right { grid-area: right; flex-direction: column; }
+.orientation-bottom { grid-area: bottom; }
+.orientation-back { grid-area: back; }
+.orientation-color { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3px; }
+.orientation-swatch { flex-shrink: 0; }
+@media (max-width: 1023px) {
+  .achievements-page { padding: 12px; gap: 12px; }
+  .achievements-header h1 { font-size: 22px; }
+  .achievements-tabs { display: flex; flex-shrink: 0; gap: 8px; }
+  .achievements-tabs button { flex: 1; padding: 10px; border: 1px solid var(--soft); border-radius: 10px; }
+  .achievements-tabs button[aria-pressed="true"] { background: var(--selected); font-weight: 600; border-color: var(--accent-ink); }
+  .achievements-columns { grid-template-columns: minmax(0, 1fr); }
+  .achievements-columns[data-view="achievements"] .skin-panel, .achievements-columns[data-view="skins"] .achievement-panel { display: none; }
+}
+@media (max-width: 374px) {
+  .skin-picker { grid-template-columns: minmax(0, 1fr); }
+  .orientation-guide { column-gap: 4px; grid-template-columns: 50px minmax(0, 1fr) 50px; }
+  .orientation-color { flex-direction: column; }
+}
+.celebration-trophy { display: grid; width: 80px; height: 80px; margin: 0 auto 16px; place-items: center; border-radius: 50%; background: var(--selected); font-size: 40px; animation: celebration-bounce 900ms var(--ease-gentle) both; }
+.celebration-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.celebration-confetti i { position: absolute; top: 38%; left: calc(50% + (var(--i) - 9) * 18px); width: 10px; height: 22px; border-radius: 3px; background: hsl(calc(var(--i) * 43deg) 75% 52%); transform: rotate(calc(var(--i) * 19deg)); animation: confetti-fall 1100ms var(--ease-gentle) calc(var(--i) * 18ms) both; }
+@keyframes celebration-in { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes celebration-bounce { 0% { transform: scale(.6) rotate(-8deg); } 65% { transform: scale(1.12) rotate(4deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes confetti-fall { from { opacity: 0; transform: translateY(-30px) rotate(0); } 20% { opacity: 1; } to { opacity: 0; transform: translateY(250px) rotate(300deg); } }

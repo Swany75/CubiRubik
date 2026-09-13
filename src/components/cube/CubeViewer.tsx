@@ -1,10 +1,27 @@
-import { useEffect } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { useEffect, useState } from 'react'
+import type { Texture } from 'three'
+import { PMREMGenerator } from 'three'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { Canvas, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { AnimatedCube } from './AnimatedCube'
 import { useViewerStore } from '../../stores/viewer-store'
 
 function Scene() {
+  const { gl, invalidate } = useThree()
+  const [environmentMap, setEnvironmentMap] = useState<Texture | null>(null)
+  useEffect(() => {
+    const generator = new PMREMGenerator(gl)
+    const room = new RoomEnvironment()
+    const environment = generator.fromScene(room, 0.04)
+    setEnvironmentMap(environment.texture)
+    room.dispose()
+    generator.dispose()
+    invalidate()
+    return () => {
+      environment.dispose()
+    }
+  }, [gl, invalidate])
   const setReady = useViewerStore((state) => state.setReady)
   useEffect(() => { setReady() }, [setReady])
 
@@ -12,7 +29,7 @@ function Scene() {
     <ambientLight intensity={1.6} />
     <directionalLight position={[5, 8, 6]} intensity={2.4} />
     <directionalLight position={[-5, 2, -4]} intensity={1} />
-    <AnimatedCube />
+    <AnimatedCube environmentMap={environmentMap} />
     <OrbitControls makeDefault enableDamping dampingFactor={0.08} minDistance={5} maxDistance={18} enablePan enableZoom />
   </>
 }

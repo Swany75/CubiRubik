@@ -11,8 +11,18 @@ export function createCubeDraft(): CubeDraft {
   return Object.fromEntries(FACES.map(face => [face, Array.from({ length: 9 }, (_, i) => i === 4 ? FACE_COLORS[face] : null)])) as CubeDraft
 }
 
-export function paintSticker(draft: CubeDraft, face: Face, index: number, color: Color): CubeDraft {
+export function countEditableColors(draft: CubeDraft): Record<Color, number> {
+  const counts = Object.fromEntries(Object.values(FACE_COLORS).map(color => [color, 0])) as Record<Color, number>
+  for (const face of FACES) draft[face].forEach((color, index) => {
+    if (index !== 4 && color) counts[color]++
+  })
+  return counts
+}
+
+export function paintSticker(draft: CubeDraft, face: Face, index: number, color: Color | null): CubeDraft {
   if (!Number.isInteger(index) || index < 0 || index > 8 || index === 4) return draft
+  if (draft[face][index] === color) return draft
+  if (color && countEditableColors(draft)[color] >= 8) return draft
   return { ...draft, [face]: draft[face].map((previous, i) => i === index ? color : previous) }
 }
 

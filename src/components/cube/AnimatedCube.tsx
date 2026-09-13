@@ -1,12 +1,18 @@
 import { useLayoutEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
+import type { Texture } from 'three'
 import { Group } from 'three'
 import { FACES, FACE_BASIS, parseMove, stickerPosition } from '../../cube-engine'
 import type { Face, Vector } from '../../cube-engine'
+import { CUBE_SKINS, skinStickerColor } from '../../appearance/cube-skins'
+import { availableSkin } from '../../achievements/catalog'
 import { COLORS } from './colors'
 import { useCubeStore } from '../../stores/cube-store'
+import { StickerSymbol } from './StickerSymbol'
+import { useSessionStore } from '../../stores/session-store'
 import { useViewerStore } from '../../stores/viewer-store'
+import { easeStandard, useReducedMotion } from '../../design-system/motion'
 
 const ROTATIONS: Record<Face, Vector> = {
   U: [-Math.PI / 2, 0, 0], D: [Math.PI / 2, 0, 0],
@@ -15,7 +21,11 @@ const ROTATIONS: Record<Face, Vector> = {
 const POSITIONS: Vector[] = [-1, 0, 1].flatMap((x) => [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((z): Vector => [x, y, z])))
 const STICKERS = FACES.flatMap((face) => Array.from({ length: 9 }, (_, index) => ({ face, index, position: stickerPosition(face, index) })))
 
-export function AnimatedCube() {
+export function AnimatedCube({ environmentMap }: { environmentMap: Texture | null }) {
+  const { symbols, speed, skin: requestedSkin, unlockedAchievements } = useSessionStore()
+  const skin = availableSkin(requestedSkin, unlockedAchievements)
+  const reducedMotion = useReducedMotion()
+  const finish = CUBE_SKINS[skin]
   const whiteDown = useViewerStore(state => state.whiteDown)
   const cube = useCubeStore((state) => state.cube)
   const active = useCubeStore((state) => state.active)
@@ -35,10 +45,10 @@ export function AnimatedCube() {
 
   useFrame((_, delta) => {
     if (!active || !turn || !layer.current || completed.current) return
-    elapsed.current += Math.min(delta, 0.05)
+    elapsed.current += Math.min(delta, 0.05) * speed
     const duration = Math.abs(turn.quarterTurns) === 2 ? 0.48 : 0.32
-    const progress = Math.min(elapsed.current / duration, 1)
-    const eased = progress * progress * (3 - 2 * progress)
+    const progress = reducedMotion ? 1 : Math.min(elapsed.current / duration, 1)
+    const eased = reducedMotion ? 1 : easeStandard(progress)
     const angle = turn.quarterTurns * Math.PI / 2 * eased
     layer.current.rotation.set(turn.axis === 0 ? angle : 0, turn.axis === 1 ? angle : 0, turn.axis === 2 ? angle : 0)
     invalidate()
@@ -52,12 +62,13 @@ export function AnimatedCube() {
   const pieces = (animated: boolean) => <>
     {POSITIONS.filter((position) => moving(position) === animated).map((position) => (
       <RoundedBox key={`piece-${position.join(',')}`} position={position} args={[0.97, 0.97, 0.97]} radius={0.065} smoothness={3}>
-        <meshStandardMaterial color="#171c1c" roughness={0.62} />
+        <meshPhysicalMaterial key={skin} envMap={environmentMap} {...finish.body} />
       </RoundedBox>
     ))}
     {STICKERS.filter(({ position }) => moving(position) === animated).map(({ face, index, position }) => (
-      <RoundedBox key={`${face}${index}`} position={position.map((value, axis) => value + FACE_BASIS[face].normal[axis] * 0.493) as Vector} rotation={ROTATIONS[face]} args={[0.85, 0.85, 0.035]} radius={0.045} smoothness={3}>
-        <meshStandardMaterial color={COLORS[cube[face][index]]} roughness={0.42} metalness={0} />
+      <RoundedBox key={`${face}${index}`} position={position.map((value, axis) => value + FACE_BASIS[face].normal[axis] * 0.493) as Vector} rotation={ROTATIONS[face]} args={[skin === 'chrome' ? 0.78 : 0.85, skin === 'chrome' ? 0.78 : 0.85, 0.035]} radius={0.045} smoothness={3}>
+        <meshPhysicalMaterial key={skin} envMap={environmentMap} {...finish.stickers} color={skinStickerColor(skin, cube[face][index], COLORS[cube[face][index]])} emissive={skinStickerColor(skin, cube[face][index], COLORS[cube[face][index]])} />
+        {symbols && <StickerSymbol key={cube[face][index]} color={cube[face][index]} />}
       </RoundedBox>
     ))}
   </>
