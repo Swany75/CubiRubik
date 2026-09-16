@@ -5,9 +5,9 @@ import type { Texture } from 'three'
 import { Group } from 'three'
 import { FACES, FACE_BASIS, parseMove, stickerPosition } from '../../cube-engine'
 import type { Face, Vector } from '../../cube-engine'
-import { CUBE_SKINS, skinStickerColor } from '../../appearance/cube-skins'
-import { availableSkin } from '../../achievements/catalog'
-import { COLORS } from './colors'
+import { CUBE_SKINS } from '../../appearance/cube-skins'
+import { isBodySkinUnlocked } from '../../achievements/catalog'
+import { displayStickerColor, normalizeAppearance } from '../../appearance/custom-colors'
 import { useCubeStore } from '../../stores/cube-store'
 import { StickerSymbol } from './StickerSymbol'
 import { useSessionStore } from '../../stores/session-store'
@@ -22,8 +22,10 @@ const POSITIONS: Vector[] = [-1, 0, 1].flatMap((x) => [-1, 0, 1].flatMap((y) => 
 const STICKERS = FACES.flatMap((face) => Array.from({ length: 9 }, (_, index) => ({ face, index, position: stickerPosition(face, index) })))
 
 export function AnimatedCube({ environmentMap }: { environmentMap: Texture | null }) {
-  const { symbols, speed, skin: requestedSkin, unlockedAchievements } = useSessionStore()
-  const skin = availableSkin(requestedSkin, unlockedAchievements)
+  const { symbols, speed, skin: requestedSkin, palette, unlockedAchievements, appearanceMode, customColors } = useSessionStore()
+  const appearance = normalizeAppearance(appearanceMode, customColors, unlockedAchievements)
+  const skin = appearance.appearanceMode === 'custom' ? 'classic' : (isBodySkinUnlocked(requestedSkin, unlockedAchievements) ? requestedSkin : 'classic')
+  const stickerColor = (color: keyof typeof customColors) => displayStickerColor(color, skin, palette, appearance.appearanceMode, appearance.customColors)
   const reducedMotion = useReducedMotion()
   const finish = CUBE_SKINS[skin]
   const whiteDown = useViewerStore(state => state.whiteDown)
@@ -67,7 +69,7 @@ export function AnimatedCube({ environmentMap }: { environmentMap: Texture | nul
     ))}
     {STICKERS.filter(({ position }) => moving(position) === animated).map(({ face, index, position }) => (
       <RoundedBox key={`${face}${index}`} position={position.map((value, axis) => value + FACE_BASIS[face].normal[axis] * 0.493) as Vector} rotation={ROTATIONS[face]} args={[skin === 'chrome' ? 0.78 : 0.85, skin === 'chrome' ? 0.78 : 0.85, 0.035]} radius={0.045} smoothness={3}>
-        <meshPhysicalMaterial key={skin} envMap={environmentMap} {...finish.stickers} color={skinStickerColor(skin, cube[face][index], COLORS[cube[face][index]])} emissive={skinStickerColor(skin, cube[face][index], COLORS[cube[face][index]])} />
+        <meshPhysicalMaterial key={skin} envMap={environmentMap} {...finish.stickers} color={stickerColor(cube[face][index])} emissive={stickerColor(cube[face][index])} />
         {symbols && <StickerSymbol key={cube[face][index]} color={cube[face][index]} />}
       </RoundedBox>
     ))}

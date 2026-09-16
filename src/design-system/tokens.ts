@@ -28,7 +28,9 @@ export const tokens = {
       "focus": "#0066cc",
       "disabled": "#68686e",
       "disabledSurface": "#e8e8ed",
-      "scrim": "#00000066"
+      "scrim": "#00000066",
+      "viewerHalo": "#e5e5e5",
+      "viewerBackground": "#f5f5f5"
     },
     "dark": {
       "page": "#101012",
@@ -55,7 +57,9 @@ export const tokens = {
       "focus": "#8ac0ff",
       "disabled": "#b0b0b8",
       "disabledSurface": "#303034",
-      "scrim": "#00000099"
+      "scrim": "#00000099",
+      "viewerHalo": "#343434",
+      "viewerBackground": "#151515"
     }
   },
   "cube": {
@@ -71,7 +75,8 @@ export const tokens = {
     "symbolLight": "#ffffff",
     "symbolDark": "#111111",
     "empty": "#e8e8ed",
-    "emptyInk": "#1d1d1f"
+    "emptyInk": "#1d1d1f",
+    "light": "#ffffff"
   },
   "typography": {
     "family": "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif",

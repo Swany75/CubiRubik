@@ -4,7 +4,8 @@
 body { margin: 0; min-width: 320px; }
 canvas { touch-action: none; cursor: grab; }
 canvas:active { cursor: grabbing; }
-.cube-glow { background: radial-gradient(ellipse at center, #e2e6da 0%, #eeeee5 28%, transparent 65%); }
+.color-swatch { display: inline-block; flex-shrink: 0; width: 1rem; height: 1rem; vertical-align: -0.15em; border: 1px solid var(--control-border); border-radius: calc(var(--radius-small) / 2); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 25%); }
+.cube-glow { background: radial-gradient(ellipse at center, var(--viewer-halo) 0%, var(--viewer-background) 70%); }
 
 :root {
   color-scheme: light;
@@ -16,7 +17,6 @@ canvas:active { cursor: grabbing; }
   --page: #141d1a; --surface: #202d27; --ink: #edf2e9; --muted: #bbc8bd;
   --selected: #344c3e; --soft: #56725f; --accent-ink: #c3e4c9;
 }
-:root[data-theme="dark"] .cube-glow { background: radial-gradient(ellipse at center, #31463a 0%, #1c2922 40%, transparent 70%); }
 .app-modal { background: var(--surface); color: var(--ink); border-color: var(--soft); }
 select { background: var(--surface); color: var(--ink); }
 button, input, select { accent-color: var(--accent-ink); }

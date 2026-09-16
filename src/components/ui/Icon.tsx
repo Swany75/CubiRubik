@@ -1,0 +1,4 @@
+export function Icon({ name, label }: { name: 'trophy' | 'settings' | 'home' | 'refresh' | 'lock'; label?: string }) {
+  const paths = { trophy: 'M5 4h14v4a7 7 0 0 1-5 6.7V17h3v3H7v-3h3v-2.3A7 7 0 0 1 5 8V4Zm-3 1h3v3a5 5 0 0 0 1 2.8A4 4 0 0 1 2 6V5Zm20 0h-3v3a5 5 0 0 1-1 2.8A4 4 0 0 0 22 6V5Z', settings: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm9 4 2-1-1-3-2 .2a7 7 0 0 0-1.5-1.5L18 5l-3-1-1 2a7 7 0 0 0-2 0l-1-2-3 1 .5 1.7A7 7 0 0 0 7 7.2L5 7 4 10l2 1a7 7 0 0 0 0 2l-2 1 1 3 2-.2a7 7 0 0 0 1.5 1.5L8 20l3 1 1-2a7 7 0 0 0 2 0l1 2 3-1-.5-1.7a7 7 0 0 0 1.5-1.5L21 17l1-3-2-1a7 7 0 0 0 0-2l1-1Z', home: 'M3 11 12 3l9 8v9h-6v-6H9v6H3v-9Z', refresh: 'M19 5a9 9 0 1 0 2.5 9h-2.1a7 7 0 1 1-1.8-7.1V4h4v4h-2V5Z', lock: 'M7 10V8a5 5 0 0 1 10 0v2h2v10H5V10h2Zm2 0h6V8a3 3 0 0 0-6 0v2Z' }[name]
+  return <svg aria-hidden={label ? undefined : true} aria-label={label} viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5"><path d={paths} /></svg>
+}

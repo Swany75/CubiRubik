@@ -11,7 +11,20 @@ type CubeSkin = {
   stickerColors?: Record<Color, string>
   body: Finish; stickers: Omit<Finish, 'color'> & { emissiveIntensity: number }
 }
+function milestoneSkin(label: string, description: string, preview: string, color: string, metalness: number, roughness: number, iridescence = 0): CubeSkin {
+  return {
+    label, description, preview,
+    body: { color, metalness, roughness, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 0.8, iridescence },
+    stickers: { metalness: metalness * 0.4, roughness, clearcoat: 1, clearcoatRoughness: 0.15, envMapIntensity: 0.5, emissiveIntensity: 0.04, iridescence },
+  }
+}
 export const CUBE_SKINS = {
+  copper: milestoneSkin('Cobre', 'Cobre pulido y esmalte satinado. Menos de 20 minutos.', 'linear-gradient(135deg, #efbc99, #a34d2e, #f7d2b2)', '#b96b45', 0.85, 0.3),
+  pearl: milestoneSkin('Nácar', 'Reflejos perlados suaves. Menos de 10 minutos.', 'linear-gradient(135deg, #fff3ee, #d9c9ed, #e9fff6)', '#e9e2df', 0.2, 0.23, 0.4),
+  aurora: milestoneSkin('Aurora', 'Marco violeta con reflejos iridiscentes. Menos de 5 minutos.', 'linear-gradient(120deg, #39236c, #9173e6, #62d5c9)', '#5b369c', 0.6, 0.16, 1),
+  lagoon: milestoneSkin('Laguna', 'Esmalte turquesa sobre un marco cerámico. Tu primera resolución.', 'linear-gradient(135deg, #153e48, #37b9ac, #acecdf)', '#238b8a', 0.08, 0.28),
+  amethyst: milestoneSkin('Amatista', 'Acabado púrpura de brillo mineral. Cinco resoluciones.', 'linear-gradient(135deg, #4d1d63, #c387da, #6f3491)', '#793d97', 0.4, 0.19, 0.3),
+  opal: milestoneSkin('Ópalo', 'Marco blanco con destellos multicolor. Veinticinco resoluciones.', 'linear-gradient(135deg, #fffaf0, #f8bbd2, #b2e6f2, #faf4b0)', '#f0ece5', 0.35, 0.12, 1),
   classic: {
     label: 'Clásico', description: 'Plástico negro y colores satinados.',
     preview: 'linear-gradient(135deg, #3b4442, #101615)',
@@ -71,6 +84,18 @@ export const CUBE_SKINS = {
   },
 } satisfies Record<string, CubeSkin>
 export type CubeSkinId = keyof typeof CUBE_SKINS
+export const PALETTE_IDS = ['classic', 'pastel', 'metallic', 'neon'] as const
+export type ColorPaletteId = typeof PALETTE_IDS[number] | 'custom'
+export const BODY_SKIN_IDS = ['classic', 'copper', 'pearl', 'aurora', 'lagoon', 'amethyst', 'opal', 'chrome', 'porcelain', 'graphite', 'crystal', 'wood', 'gold'] as const satisfies readonly CubeSkinId[]
+export function isColorPaletteId(value: unknown): value is ColorPaletteId {
+  return value === 'custom' || (typeof value === 'string' && (PALETTE_IDS as readonly string[]).includes(value))
+}
+export function paletteColor(palette: ColorPaletteId, color: Color): string | null {
+  if (palette === 'custom' || palette === 'classic') return null
+  if (palette === 'pastel') return CUBE_SKINS.pastel.stickerColors?.[color] ?? null
+  if (palette === 'metallic') return { white: '#dfe8f0', yellow: '#d7b84a', red: '#b9424e', orange: '#c66b32', green: '#3d9b79', blue: '#4e78b5' }[color]
+  return { white: '#e8ffff', yellow: '#f5ed42', red: '#ff3c68', orange: '#ff8b32', green: '#39ffd0', blue: '#42a6ff' }[color]
+}
 export function skinStickerColor(skin: CubeSkinId, color: Color, fallback: string): string {
   const finish: CubeSkin = CUBE_SKINS[skin]
   return finish.stickerColors?.[color] ?? fallback

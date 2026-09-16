@@ -5,10 +5,13 @@ import { useSessionStore } from '../../stores/session-store'
 import { Celebration } from '../achievements/Celebration'
 import { achievementsReached, unlockAchievement } from '../../achievements/progress'
 import { ACHIEVEMENTS } from '../../achievements/catalog'
+import { useShallow } from 'zustand/react/shallow'
+import { PracticeStatus } from './PracticeStatus'
+import { ColorText } from '../cube/ColorSwatch'
 
 export function SolutionPanel({ onRestart, onEdit, onOpenRoadmap }: { onRestart: () => void; onEdit: () => void; onOpenRoadmap: () => void }) {
-  const { solution, cursor, active, stepTarget, nextStep, previousStep } = useCubeStore()
-  const { playing, speed, methodId, update } = useSessionStore()
+  const { solution, cursor, active, revision, stepTarget, nextStep, previousStep } = useCubeStore(useShallow(state => ({ solution: state.solution, cursor: state.cursor, active: state.active, revision: state.revision, stepTarget: state.stepTarget, nextStep: state.nextStep, previousStep: state.previousStep })))
+  const { playing, speed, methodId, hideMoves, achievementEligible, update } = useSessionStore()
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
   const list = useRef<HTMLDivElement>(null)
@@ -18,8 +21,14 @@ export function SolutionPanel({ onRestart, onEdit, onOpenRoadmap }: { onRestart:
   const [celebrationFinal, setCelebrationFinal] = useState(false)
 
   useEffect(() => {
+    useSessionStore.setState({ celebrating: !!celebration, ...(celebration ? { playing: false } : {}) })
+    return () => { useSessionStore.setState({ celebrating: false }) }
+  }, [celebration])
+
+  useEffect(() => {
     const snapshot = useCubeStore.getState()
-    if (snapshot.solution) return
+    if (snapshot.solution || snapshot.active) return
+    setError('')
     let cancelled = false
     let worker: Worker | undefined
     try {
@@ -36,7 +45,7 @@ export function SolutionPanel({ onRestart, onEdit, onOpenRoadmap }: { onRestart:
       worker.postMessage({ cube: snapshot.cube, methodId })
     } catch { setError('No se ha podido iniciar el cálculo. Inténtalo de nuevo.') }
     return () => { cancelled = true; worker?.terminate() }
-  }, [retry, methodId])
+  }, [retry, methodId, solution, active, revision])
 
   const total = solution?.moves.length ?? 0
   const done = !!solution && cursor === total && !active
@@ -53,19 +62,20 @@ export function SolutionPanel({ onRestart, onEdit, onOpenRoadmap }: { onRestart:
     const previous = previousProgress.current
     previousProgress.current = { solution, cursor }
     if (!solution || previous.solution !== solution) return
+    if (!achievementEligible) return
     for (const id of achievementsReached(solution, previous.cursor, cursor)) {
       if (unlockAchievement(id)) {
         setCelebration(ACHIEVEMENTS[id].title)
         setCelebrationFinal(id === 'solved')
       }
     }
-  }, [cursor, solution])
+  }, [cursor, solution, achievementEligible])
 
   useEffect(() => {
     if (!list.current || !current.current) return
     const container = list.current.getBoundingClientRect(), item = current.current.getBoundingClientRect()
     if (item.top < container.top || item.bottom > container.bottom) list.current.scrollTop += item.top - container.top - container.height / 2
-  }, [highlighted, solution])
+  }, [highlighted, solution, hideMoves])
 
   useEffect(() => {
     if (!playing) return
@@ -85,14 +95,16 @@ export function SolutionPanel({ onRestart, onEdit, onOpenRoadmap }: { onRestart:
     <div className="shrink-0 border-b border-[var(--ink)]/10 p-4">
       <p className="mb-2 text-[10px] font-semibold tracking-[0.2em] text-[var(--muted)]">TU GUÍA · {solution?.phases.length ?? '…'} FASES</p>
       <h2 className="font-serif text-2xl">Un movimiento a la vez.</h2>
+      <PracticeStatus />
+      <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={hideMoves} onChange={event => update({ hideMoves: event.target.checked })} className="h-5 w-5" />Ocultar movimientos</label>
       <p role="status" className="mt-3 text-sm text-[var(--muted)]">{error ? 'Revisa tu cubo' : !solution ? 'Preparando tu solución…' : done ? total ? 'Cubo resuelto · ¡Has completado todas las fases!' : 'Tu cubo ya está resuelto. No necesita movimientos.' : `Movimiento ${highlighted + 1} de ${total} · Fase ${phaseIndex + 1} de ${phases.length}`}</p>
       {solution && <><progress className="mt-3 h-1.5 w-full accent-[var(--accent)]" max={Math.max(total, 1)} value={total ? cursor : 1} aria-label="Progreso de resolución" /><p className="mt-1 text-xs text-[var(--muted)]">{cursor} de {total} movimientos completados · Total: {total}</p></>}
     </div>
-    {error && <div className="p-5"><p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-900">{error}</p><div className="mt-3 flex gap-3 text-sm"><button className="underline" onClick={onEdit}>Corregir colores</button><button className="underline" onClick={() => { setError(''); setRetry(value => value + 1) }}>Reintentar cálculo</button></div></div>}
+    {error && <div className="p-5"><p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-900"><ColorText>{error}</ColorText></p><div className="mt-3 flex gap-3 text-sm"><button className="underline" onClick={onEdit}>Corregir colores</button><button className="underline" onClick={() => { setError(''); setRetry(value => value + 1) }}>Reintentar cálculo</button></div></div>}
     <div ref={list} className="min-h-24 flex-1 overflow-y-auto overscroll-contain px-4" aria-label="Fases y movimientos">
       {phases.map(phase => <section key={phase.id} className="border-b border-[var(--ink)]/10 py-4 last:border-0" aria-label={`${phase.index + 1}. ${phase.label}`}>
-        <h3 className={`text-sm font-semibold ${phase.index === phaseIndex && !done ? 'text-[var(--accent-ink)]' : 'text-[var(--muted)]'}`}>{phase.index + 1}. {phase.label}<span className="ml-2 text-xs font-normal">{cursor >= phase.end ? '✓' : `${phase.moves.length} mov.`}</span></h3>
-        {phase.moves.length === 0 ? <p className="mt-2 text-xs text-[var(--muted)]">Ya completada en tu cubo inicial.</p> : <div className="mt-3 flex flex-wrap gap-1.5">
+        <h3 className={`text-sm font-semibold ${phase.index === phaseIndex && !done ? 'text-[var(--accent-ink)]' : 'text-[var(--muted)]'}`}>{phase.index + 1}. <ColorText>{phase.label}</ColorText><span className="ml-2 text-xs font-normal">{cursor >= phase.end ? '✓' : `${phase.moves.length} mov.`}</span></h3>
+        {phase.moves.length === 0 ? <p className="mt-2 text-xs text-[var(--muted)]">Ya completada en tu cubo inicial.</p> : hideMoves ? <p className="mt-2 text-xs text-[var(--muted)]">Notación oculta · {Math.max(0, Math.min(cursor - phase.start, phase.moves.length))} de {phase.moves.length} giros completados</p> : <div className="mt-3 flex flex-wrap gap-1.5">
           {phase.moves.map((move, i) => {
             const index = phase.start + i, selected = index === highlighted && !done
             return <span key={index} ref={selected ? current : undefined} aria-current={selected ? 'step' : undefined} aria-label={`Movimiento ${index + 1}: ${move}`} className={`rounded-md border px-2.5 py-1.5 font-mono text-sm ${selected ? 'border-[var(--accent)] bg-[var(--accent)] text-white ring-2 ring-[var(--accent)]/20' : index < cursor ? 'border-[var(--soft)] bg-[var(--selected)] text-[var(--muted)]' : 'border-[var(--ink)]/10 bg-[var(--surface)] text-[var(--muted)]'}`}>{move}</span>
@@ -111,7 +123,7 @@ export function SolutionPanel({ onRestart, onEdit, onOpenRoadmap }: { onRestart:
         <button disabled={!solution || playing || !!active || cursor === 0} onClick={previousStep} className="rounded-xl border border-[var(--ink)]/20 px-3 py-3 text-sm disabled:opacity-35">← Anterior</button>
         <button disabled={!solution || playing || !!active || cursor === total} onClick={nextStep} className="rounded-xl bg-[var(--accent)] px-3 py-3 text-sm text-white disabled:opacity-35">Siguiente →</button>
       </div>
-      <p className="mt-2 min-h-4 text-center text-xs text-[var(--muted)]">{active ? `Girando ${active.move}…` : done ? 'Puedes retroceder para repasar.' : 'Pausa termina el giro actual. El resaltado es el siguiente.'}</p>
+      <p className="mt-2 min-h-4 text-center text-xs text-[var(--muted)]">{active ? hideMoves ? 'Girando…' : `Girando ${active.move}…` : done ? 'Puedes retroceder para repasar.' : 'Pausa termina el giro actual. El resaltado es el siguiente.'}</p>
       <button onClick={onRestart} className="mt-4 w-full rounded-xl border border-[var(--ink)]/15 px-3 py-3 text-xs text-[var(--muted)]">Reiniciar · introducir otro cubo</button>
     </div>
   </aside>{celebration && <Celebration phase={celebration} final={celebrationFinal} onClose={() => setCelebration('')} onRoadmap={() => { setCelebration(''); onOpenRoadmap() }} />}</>

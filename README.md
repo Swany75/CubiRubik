@@ -28,6 +28,26 @@ La representación tiene 27 piezas y 54 pegatinas. Blanco arriba, amarillo abajo
 
 ## Motor y animación
 
+## Panel manual y guiado
+
+Durante una resolución hay un único panel lateral. Empieza en modo Manual, con los 18 giros y un historial desplazable. El modo Guiado se activa explícitamente y entonces calcula el plan en segundo plano desde el estado actual; mientras no se active no se ejecuta el solver. Entrar en Guiado marca el intento como de aprendizaje y deshabilita sus logros. Los logros de fase se comprueban en cada estado confirmado del cubo durante un intento manual, y la finalización manual también alimenta el cronómetro y el contador de resoluciones.
+
+El restablecimiento de cámara es el icono `↻` discreto situado dentro, a la izquierda del recuadro 3D. Solo cambia la cámara, nunca el estado del cubo.
+
+Al confirmar el último giro aparece una pantalla de cierre con confeti, tiempo activo, movimientos y acciones para resolver otro cubo, practicar un nuevo scramble o visitar el roadmap. Las resoluciones manuales muestran los logros guardados; las guiadas explican que deben repetirse en Manual para obtener recompensas.
+
+La marca CubiRubik del header enlaza siempre al inicio. Opciones usa un engranaje y Logros un trofeo; ambos botones conservan `aria-label` y tooltip para lectores de pantalla y puntero.
+
+## Skins y paletas
+
+### Códigos de prueba (solo desarrollo)
+
+`CUBI-CROSS`, `CUBI-CORNERS`, `CUBI-LAYER`, `CUBI-YELLOW`, `CUBI-POSITION`, `CUBI-ORIENT`, `CUBI-SOLVED`, `CUBI-T20`, `CUBI-T10`, `CUBI-T5`, `CUBI-ONE`, `CUBI-FIVE` y `CUBI-TWENTYFIVE` desbloquean cada logro individual. `CUBIRUBIK-VICTOR` desbloquea todos los logros y recompensas.
+
+El armario separa los acabados del cuerpo (skin) de las paletas de pegatinas. Las skins controlan el material físico del marco —por ejemplo, madera, cristal, cromado o dorado— y las paletas controlan únicamente los seis colores funcionales —clásica, pastel, metálica o neón—. Se eligen por separado y se combinan en el render; la personalización HEX/RGB del paso 17 sigue siendo una paleta especial independiente.
+
+Las recompensas antiguas se mantienen compatibles: los hitos de fases que daban Pastel, Metalizado o Neón ahora desbloquean esas paletas, mientras que los acabados de cuerpo se muestran en su sección propia. Los hitos de tiempo y constancia desbloquean acabados del cuerpo. Las sesiones antiguas que guardaban una paleta en `skin` se migran automáticamente conservando la selección visible.
+
 `CubeState` contiene seis arrays de nueve colores: `U`, `D`, `F`, `B`, `L`, `R`. Los índices 0–8 recorren filas de izquierda a derecha mirando cada cara desde fuera. En U, el borde superior toca B; en D, toca F. Los ejes son X derecha, Y arriba, Z delante.
 
 `applyMove(state, move)` devuelve un estado nuevo sin modificar el original. Acepta las seis letras, sus primas y dobles (18 movimientos). `applyMoves`, `inverseMove`, `createSolvedCube`, `isSolved` y `generateScramble` completan la API. Un giro sin sufijo es horario mirando la cara de frente, conforme a la [notación WCA](https://www.worldcubeassociation.org/regulations/#12a).
@@ -36,7 +56,11 @@ El render y el motor comparten la orientación de las caras. Durante el giro, el
 
 ## Introducción de colores
 
-El asistente sustituye los controles de depuración. Orden: blanco (U), verde (F), rojo (R), azul (B), naranja (L), amarillo (D). Para mirar cada cara de frente, coloca arriba el centro azul para U, el blanco para las cuatro caras laterales y el verde para D. Esto conserva la orientación de filas y columnas del motor.
+El asistente conserva el orden blanco (U), verde (F), rojo (R), azul (B), naranja (L), amarillo (D). Coloca arriba el centro azul para U y el blanco para las cuatro caras laterales. En la última cara, amarilla, la orientación es fija: naranja arriba, rojo abajo, azul a la izquierda, verde a la derecha y blanco detrás.
+
+Cada transición requiere un único cuarto de vuelta del cubo entero: de blanco a verde, lleva el blanco arriba; recorre los cuatro laterales trayendo la cara derecha al frente con blanco arriba; de naranja a amarillo, lleva el naranja arriba. Las ayudas se muestran en el asistente. `input-orientation.ts` convierte las posiciones de la rejilla amarilla al orden interno de D, también para los errores de validación. Los borradores guardados conservan sus coordenadas internas y aparecen en la nueva orientación al abrirlos.
+
+El visualizador utiliza luces blancas y un halo de fondo gris neutro en ambos temas. Los tokens `viewerHalo` y `viewerBackground` definen el fondo; `cube.light` fija el color de las luces independientemente del tema.
 
 El borrador empieza con 48 pegatinas vacías y seis centros fijos. Elige un color en la paleta y pulsa una pegatina. Atrás, Siguiente y los indicadores de cara conservan lo introducido incluso al recargar la página o cerrar la pestaña.
 
@@ -119,11 +143,29 @@ La introducción se integra en la cabecera y la aplicación ocupa la altura disp
 
 La guía inicial explica caras, prima y giros dobles con ejemplos interactivos y una pregunta de comprobación. Se puede cerrar y volver a abrir desde «Opciones». Su demostración es independiente del estado del cubo.
 
-«Reproducir» avanza por la misma navegación que Siguiente. Pausa termina el giro en curso y detiene los siguientes; cambiar de pestaña también pausa. Las velocidades 0,5×, 1×, 1,5× y 2× modifican tanto el giro como el intervalo. Los controles manuales se bloquean durante la reproducción. Con el panel oculto quedan disponibles play/pausa y el contador bajo el cubo. El total cuenta cada movimiento de notación como una unidad, incluido R2; retroceder reduce el progreso.
+«Reproducir» avanza por la misma navegación que Siguiente. Pausa termina el giro en curso y detiene los siguientes; cambiar de pestaña también pausa. Las velocidades 0,5×, 1×, 1,5× y 2× modifican tanto el giro como el intervalo. Anterior/Siguiente se bloquean durante la reproducción. Con el panel oculto quedan disponibles play/pausa y el contador bajo el cubo. Cada paso guiado representa un giro de 90°: R2 se convierte en R, R y cuenta como dos pasos; retroceder reduce el progreso.
+
+### Controles del visualizador
+
+- **Ocultar movimientos**, en el panel de resolución, oculta la notación y el nombre del giro en curso. Conserva las fases, sus contadores y Anterior/Siguiente. La preferencia se guarda al recargar.
+- **Restablecer cámara** recupera posición, zoom y centro de órbita iniciales. Conserva el cubo, el plan y el progreso, incluso durante un giro.
+- **Giros manuales** abre un teclado con los 18 movimientos del motor, incluidos los dobles. Los clics se encolan en orden y pausan la reproducción automática. El giro en curso termina; la guía anterior se descarta y, si estabas resolviendo, se calcula otra desde el cubo resultante. El borrador del asistente y los logros se conservan. En móvil, «Ocultar panel» permite ver el cubo mientras practicas.
+
+`cube-engine/guided-plan.ts` convierte los planes en giros de 90° conservando fases y patrones. El registro de métodos y la instalación de planes usan esa conversión. Las sesiones antiguas con X2 migran también su puntero, manteniendo exactamente el cubo confirmado; una recarga entre los dos giros retoma el segundo.
 
 «Cubo aleatorio · practicar» y «Nuevo cubo aleatorio» generan un estado físico válido mediante movimientos desde resuelto e inician una nueva planificación. Sustituyen la sesión anterior.
 
 ## Preferencias y recuperación
+
+### Logros de tiempo y constancia
+
+Hay tres familias independientes en el roadmap: método principiante, tiempo activo y número de resoluciones. Menos de 20, 10 y 5 minutos desbloquean Cobre, Nácar y Aurora. Las resoluciones 1, 5 y 25 desbloquean Laguna, Amatista y Ópalo. Una sola resolución puede alcanzar varios umbrales; el límite temporal es estricto (5:00 exactos no cuenta como menos de 5 minutos).
+
+El cronómetro empieza al iniciar el primer giro guiado y termina cuando el motor confirma el último giro y el cubo está resuelto. Cuenta el tiempo para pensar y retroceder con la guía visible. Se pausa con la pestaña oculta, en logros/opciones/guía de notación, durante las celebraciones, y con el panel oculto sin reproducción ni giro guiado en curso. Ocultar solo la notación no pausa el reloj. «Pausa» detiene la reproducción; mientras sigas viendo el panel, el tiempo para practicar sigue contando.
+
+Cada plan se registra una sola vez. Repasar el último giro, recargar o reabrir el mismo plan no suma otra resolución. Un cubo ya resuelto (plan vacío), un scramble y los giros manuales no suman; un giro manual descarta el intento activo y la nueva guía empieza otro. Los tiempos, mejor marca, contador y marca de finalización se guardan junto al cubo y su cursor, sin guardar un reloj de pared que pueda sumar las horas con la pestaña cerrada. El contador registra las resoluciones desde esta actualización; los logros anteriores se conservan. Las guías antiguas empezadas sin cronómetro pueden sumar una resolución al terminar, pero no premios de tiempo de duración desconocida.
+
+Las skins nuevas usan el mismo catálogo de bloqueo del resto del armario: solo se pueden seleccionar tras ganar su logro, y desbloquear otra recompensa conserva la skin elegida. No hay penalizaciones por retroceder, tardar más o abandonar un intento.
 
 «Opciones» permite alternar claro/oscuro y activar símbolos distintos para los seis colores. La paleta, la plantilla y las 54 pegatinas 3D comparten los símbolos. Las texturas se dibujan localmente, sin descargar fuentes.
 
@@ -147,6 +189,16 @@ En producción requiere HTTPS (localhost sirve para pruebas). La instalación de
 Las pruebas de sesión cubren cierre durante giros en ambos sentidos, restauración de borradores y preferencias, datos dañados, almacenamiento bloqueado y el contrato de métodos. Se conservan todas las pruebas anteriores del motor, solver y navegación.
 
 ## Acabados del cubo
+
+### Muestras accesibles y paleta personal
+
+Los nombres de color se presentan como recuadros en el asistente, las ayudas de orientación, la notación, las fases, los logros y las celebraciones. `ColorSwatch` y `ColorText` mantienen los nombres en etiquetas accesibles, sin texto visible ni tooltips con nombres de color.
+
+Al completar **todos** los logros de método, tiempo y constancia y desbloquear todas las skins, aparece «Personalizar colores» en Opciones y en el armario. Es una recompensa independiente de las skins: abre un editor junto al cubo, con seis campos que aceptan `#RGB`, `#RRGGBB` o `rgb(0, 128, 255)` (canales enteros entre 0 y 255). Cada valor válido actualiza la vista 3D y se guarda automáticamente. Un valor inválido muestra una ayuda y conserva el último color válido.
+
+La paleta modifica el aspecto de las pegatinas según su centro original; conserva sus identidades, símbolos y movimientos. Las ayudas para copiar un cubo físico mantienen los colores de referencia. «Usar mi paleta en el cubo» alterna la paleta y el acabado elegido; seleccionar una skin también desactiva la paleta sin borrarla. El cronómetro de resolución se pausa mientras el editor está abierto.
+
+`appearance/custom-colors.ts` centraliza el requisito completo, el análisis HEX/RGB y la normalización. El store, la restauración del guardado y el render aplican el mismo bloqueo; la lista antigua de skins guardada no basta para desbloquearlo. Las sesiones anteriores reciben los colores predeterminados sin perder su progreso. Las pruebas en `tests/custom-colors.test.mjs` cubren cada logro pendiente, entradas inválidas, persistencia, cambios de acabado y conservación del estado interno.
 
 En «Opciones → Acabado del cubo» se puede elegir Clásico, Cromado, Metalizado, Porcelana, Grafito o Neón. El botón «Ver en mi cubo» cierra las opciones para ver el resultado. Cada acabado define el material del marco y de las caras: metal, rugosidad, esmalte y, en Neón, emisión de color.
 

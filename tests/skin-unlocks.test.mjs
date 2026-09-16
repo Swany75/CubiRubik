@@ -77,7 +77,7 @@ test('old inconsistent saves recover from achievement history without losing cub
 test('the seven rewards can all be applied, and removing progress revokes the current reward', () => {
   reset()
   ACHIEVEMENT_ORDER.forEach(unlockAchievement)
-  const rewards = Object.values(ACHIEVEMENT_SKINS)
+  const rewards = ACHIEVEMENT_ORDER.map(id => ACHIEVEMENT_SKINS[id])
   assert.equal(new Set(rewards).size, 7)
   for (const skin of rewards) {
     useSessionStore.getState().update({ skin })

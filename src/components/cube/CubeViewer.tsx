@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { ComponentRef } from 'react'
 import type { Texture } from 'three'
 import { PMREMGenerator } from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
@@ -6,10 +7,24 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { AnimatedCube } from './AnimatedCube'
 import { useViewerStore } from '../../stores/viewer-store'
+import { tokens } from '../../design-system/tokens'
 
 function Scene() {
   const { gl, invalidate } = useThree()
   const [environmentMap, setEnvironmentMap] = useState<Texture | null>(null)
+  const controls = useRef<ComponentRef<typeof OrbitControls>>(null)
+  const cameraReset = useViewerStore(state => state.cameraReset)
+  useEffect(() => {
+    const orbit = controls.current
+    if (!orbit) return
+    // Clear remaining damping deltas before restoring position, zoom and pan.
+    const damping = orbit.enableDamping
+    orbit.enableDamping = false
+    orbit.update()
+    orbit.reset()
+    orbit.enableDamping = damping
+    invalidate()
+  }, [cameraReset, invalidate])
   useEffect(() => {
     const generator = new PMREMGenerator(gl)
     const room = new RoomEnvironment()
@@ -26,11 +41,11 @@ function Scene() {
   useEffect(() => { setReady() }, [setReady])
 
   return <>
-    <ambientLight intensity={1.6} />
-    <directionalLight position={[5, 8, 6]} intensity={2.4} />
-    <directionalLight position={[-5, 2, -4]} intensity={1} />
+    <ambientLight color={tokens.cube.light} intensity={1.6} />
+    <directionalLight color={tokens.cube.light} position={[5, 8, 6]} intensity={2.4} />
+    <directionalLight color={tokens.cube.light} position={[-5, 2, -4]} intensity={1} />
     <AnimatedCube environmentMap={environmentMap} />
-    <OrbitControls makeDefault enableDamping dampingFactor={0.08} minDistance={5} maxDistance={18} enablePan enableZoom />
+    <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.08} minDistance={5} maxDistance={18} enablePan enableZoom />
   </>
 }
 

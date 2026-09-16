@@ -8,7 +8,11 @@ import { useSessionStore } from './stores/session-store'
 import { registerPwa } from './pwa'
 
 try { startPersistence(window.localStorage) }
-catch { useSessionStore.setState({ storageStatus: 'unavailable' }) }
+catch {
+  // Keep achievement subscriptions alive even when accessing localStorage throws.
+  startPersistence({ getItem: () => null, setItem: () => { throw new Error('Storage unavailable') } })
+  useSessionStore.setState({ storageStatus: 'unavailable' })
+}
 registerPwa()
 
 

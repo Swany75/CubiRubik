@@ -3,9 +3,10 @@ import assert from 'node:assert/strict'
 import { useCubeStore } from '../.test-dist/stores/cube-store.js'
 import { applyMoves, createSolvedCube, inverseMove } from '../.test-dist/cube-engine/index.js'
 import { solveCube } from '../.test-dist/cube-engine/last-layer.js'
+import { guidedPlan } from '../.test-dist/cube-engine/guided-plan.js'
 
 const initial = applyMoves(createSolvedCube(), ['R', 'F2', 'D', "L'"])
-const plan = solveCube(initial)
+const plan = guidedPlan(solveCube(initial))
 const state = () => useCubeStore.getState()
 const finish = () => state().finishMove(state().active.id)
 function start(cube = initial) {
