@@ -1,6 +1,14 @@
 # CubiRubik
 
+[![CI](https://github.com/Swany75/CubiRubik/actions/workflows/ci.yml/badge.svg)](https://github.com/Swany75/CubiRubik/actions/workflows/ci.yml)
+
 Aplicación de aprendizaje con resolución guiada, reproducción automática, guardado local, accesibilidad visual y PWA sin conexión.
+
+**Demo:** https://swany75.github.io/CubiRubik/
+
+Hecha con React, TypeScript, Three.js (React Three Fiber) y Zustand. El motor del cubo y el solver son TypeScript puro, sin dependencias, y se ejecutan en un Web Worker.
+
+El proyecto se construyó por pasos con asistentes de IA; los prompts originales están en [`docs/prompts-por-pasos.md`](docs/prompts-por-pasos.md).
 
 ## Desarrollo
 
